@@ -16,3 +16,15 @@ func TestRenderUsesNameAndOptionalIPHash(t *testing.T) {
 		t.Error("ip_hash must be opt-in")
 	}
 }
+
+func TestRenderKeyedHashesByVariableOverSamePorts(t *testing.T) {
+	got := RenderKeyed("shop_tunnel", "$tunnel_key", []int{4001, 4011})
+	for _, want := range []string{"upstream shop_tunnel {", "hash $tunnel_key consistent;", "server 127.0.0.1:4001;", "server 127.0.0.1:4011;"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "ip_hash") {
+		t.Error("keyed upstream must not also use ip_hash")
+	}
+}

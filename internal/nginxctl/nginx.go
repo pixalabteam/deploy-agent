@@ -20,8 +20,13 @@ type Client struct {
 	// StickySessions emits ip_hash, for apps whose long-lived streams (SSE) keep
 	// per-process state.
 	StickySessions bool
-	TestCmd        string
-	ReloadCmd      string
+	// KeyedUpstreamName, when set, adds a second upstream over the same ports that picks the instance by
+	// consistent hash of KeyedUpstreamKey (an nginx variable such as $tunnel_key). For state that lives in one
+	// process but is reached by different requests that share a key, without pinning everything to one port.
+	KeyedUpstreamName string
+	KeyedUpstreamKey  string
+	TestCmd           string
+	ReloadCmd         string
 }
 
 // Render builds the upstream file content from the list of running ports.
@@ -33,6 +38,18 @@ func Render(name string, stickySessions bool, ports []int) string {
 		b.WriteString("    # Long-lived streams (e.g. SSE) and the requests tied to them must hit the same instance because the app keeps per-process state.\n")
 		b.WriteString("    ip_hash;\n")
 	}
+	for _, p := range ports {
+		fmt.Fprintf(&b, "    server 127.0.0.1:%d;\n", p)
+	}
+	b.WriteString("}\n")
+	return b.String()
+}
+
+// RenderKeyed builds an upstream that picks the instance by consistent hash of an nginx variable.
+func RenderKeyed(name, key string, ports []int) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "upstream %s {\n", name)
+	fmt.Fprintf(&b, "    hash %s consistent;\n", key)
 	for _, p := range ports {
 		fmt.Fprintf(&b, "    server 127.0.0.1:%d;\n", p)
 	}
@@ -54,6 +71,9 @@ func (c *Client) WriteAndApply(ctx context.Context, ports []int) error {
 	hadPrevious := readErr == nil
 
 	content := Render(c.UpstreamName, c.StickySessions, ports)
+	if c.KeyedUpstreamName != "" {
+		content += "\n" + RenderKeyed(c.KeyedUpstreamName, c.KeyedUpstreamKey, ports)
+	}
 	if err := os.MkdirAll(filepath.Dir(c.UpstreamPath), 0o755); err != nil {
 		return fmt.Errorf("create nginx conf dir: %w", err)
 	}

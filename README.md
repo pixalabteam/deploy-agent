@@ -143,7 +143,11 @@ keys are rejected at startup, not ignored.
 - **Env layering**: `env_file` is passed to `docker run --env-file`; `env` is added on top;
   `first_instance_env` / `other_instances_env` are layered over `env` for slot 0 / the other
   slots (for example, run migrations on one container only). `sticky_sessions` enables
-  `ip_hash` in the upstream.
+  `ip_hash` in the upstream. `nginx_keyed_upstream_name` with `nginx_keyed_upstream_key` (both or
+  neither) writes a second upstream over the same running ports that picks the instance by
+  `hash <key> consistent`, for state that lives in one process and is reached by several requests that
+  share a key. nginx must define the key variable first (`map`), or `nginx -t` rejects the file and
+  the agent rolls it back.
 - **Each HTTP service needs its own upstream file `include`d** in the vhost of that project
   (see "nginx vhost" and "First-deploy bootstrap"; repeat for every service).
 - **Secrets**: `DEPLOY_WEBHOOK_SECRET` signs requests for every project. Set `webhook_secret`

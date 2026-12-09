@@ -27,11 +27,13 @@ func NewDeployer(cfg Config, state *State) *Deployer {
 
 func (d *Deployer) nginxFor(t Target) *nginxctl.Client {
 	return &nginxctl.Client{
-		UpstreamPath:   t.Svc.NginxUpstreamPath,
-		UpstreamName:   t.Svc.NginxUpstreamName,
-		StickySessions: t.Svc.StickySessions,
-		TestCmd:        d.cfg.NginxTestCmd,
-		ReloadCmd:      d.cfg.NginxReloadCmd,
+		UpstreamPath:      t.Svc.NginxUpstreamPath,
+		UpstreamName:      t.Svc.NginxUpstreamName,
+		StickySessions:    t.Svc.StickySessions,
+		KeyedUpstreamName: t.Svc.NginxKeyedUpstreamName,
+		KeyedUpstreamKey:  t.Svc.NginxKeyedUpstreamKey,
+		TestCmd:           d.cfg.NginxTestCmd,
+		ReloadCmd:         d.cfg.NginxReloadCmd,
 	}
 }
 
