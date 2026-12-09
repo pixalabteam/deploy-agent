@@ -41,6 +41,9 @@ type ServiceConfig struct {
 	NginxUpstreamName      string `json:"nginx_upstream_name,omitempty"`
 	NginxUpstreamPath      string `json:"nginx_upstream_path,omitempty"`
 	StickySessions         bool   `json:"sticky_sessions,omitempty"`
+	// Optional second upstream over the same instances, chosen by consistent hash of an nginx variable.
+	NginxKeyedUpstreamName string `json:"nginx_keyed_upstream_name,omitempty"`
+	NginxKeyedUpstreamKey  string `json:"nginx_keyed_upstream_key,omitempty"`
 
 	// Worker only: how long the container must stay up to count as healthy.
 	StabilizeSec int `json:"stabilize_sec,omitempty"`
@@ -232,6 +235,15 @@ func (c *Config) finalize() error {
 					return fmt.Errorf("%s and %s share nginx_upstream_name %q", where, other, svc.NginxUpstreamName)
 				}
 				upstreamNames[svc.NginxUpstreamName] = where
+				if (svc.NginxKeyedUpstreamName == "") != (svc.NginxKeyedUpstreamKey == "") {
+					return fmt.Errorf("%s: nginx_keyed_upstream_name and nginx_keyed_upstream_key go together", where)
+				}
+				if svc.NginxKeyedUpstreamName != "" {
+					if other, dup := upstreamNames[svc.NginxKeyedUpstreamName]; dup {
+						return fmt.Errorf("%s and %s share nginx upstream name %q", where, other, svc.NginxKeyedUpstreamName)
+					}
+					upstreamNames[svc.NginxKeyedUpstreamName] = where
+				}
 				if other, dup := upstreamPaths[svc.NginxUpstreamPath]; dup {
 					return fmt.Errorf("%s and %s share nginx_upstream_path %q", where, other, svc.NginxUpstreamPath)
 				}
