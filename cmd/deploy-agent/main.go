@@ -7,6 +7,8 @@ package main
 
 import (
 	"context"
+	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -18,6 +20,13 @@ import (
 )
 
 func main() {
+	showVersion := flag.Bool("version", false, "print the version and exit")
+	flag.Parse()
+	if *showVersion {
+		fmt.Println("deploy-agent", agent.VersionInfo())
+		return
+	}
+
 	cfg, err := agent.Load()
 	if err != nil {
 		log.Fatalf("invalid config: %v", err)
@@ -38,7 +47,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("deploy-agent listening on %s", cfg.ListenAddr)
+		log.Printf("deploy-agent %s listening on %s", agent.VersionInfo(), cfg.ListenAddr)
 		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("http server: %v", err)
 		}

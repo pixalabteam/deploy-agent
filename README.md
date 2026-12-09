@@ -172,6 +172,8 @@ See `deploy/deploy-agent.env.example` for the full list with defaults. The most 
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Enable the dashboard (see below). |
 | `AGENT_UPDATE_URL` / `AGENT_UPDATE_TOKEN` | Enable self-update from the dashboard. |
 
+The version is shown in the dashboard title, in the startup log and by `deploy-agent -version`. Release builds get the tag through `-ldflags`; a local build says `dev` plus the commit.
+
 ## API
 
 ### `POST /deploy`

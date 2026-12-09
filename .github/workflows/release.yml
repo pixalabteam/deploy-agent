@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir -p dist
           for arch in amd64 arm64; do
-            GOOS=linux GOARCH=$arch CGO_ENABLED=0 go build -trimpath -o dist/deploy-agent-linux-$arch ./cmd/deploy-agent
+            GOOS=linux GOARCH=$arch CGO_ENABLED=0 go build -trimpath -ldflags "-X github.com/pixalabteam/deploy-agent/internal/agent.Version=$GITHUB_REF_NAME" -o dist/deploy-agent-linux-$arch ./cmd/deploy-agent
             (cd dist && sha256sum deploy-agent-linux-$arch > deploy-agent-linux-$arch.sha256)
           done
       - name: Publish release

@@ -25,6 +25,7 @@ const adminPageTmpl = `<!doctype html>
   .badge-blue { background: #dbeafe; color: #1e40af; }
   .badge-green { background: #dcfce7; color: #15803d; }
   .badge-empty { background: #f3f4f6; color: #9ca3af; }
+  h1 small { font-size: .85rem; font-weight: normal; color: #666; margin-left: .4rem; }
   .hint { color: #888; font-size: .85rem; }
   .actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
   button { font: inherit; padding: .35rem .8rem; border: 1px solid #ccc; border-radius: 4px; background: #fff; cursor: pointer; }
@@ -36,7 +37,7 @@ const adminPageTmpl = `<!doctype html>
 </style>
 </head>
 <body>
-<h1>deploy-agent</h1>
+<h1>deploy-agent <small id="version">{{.Version}}</small></h1>
 <p class="sub">Control panel for deploy-agent. To change config (projects, ports, health checks...), edit <code>PROJECTS_FILE</code> or the env file on the host and restart the service.</p>
 
 <div id="job" hidden></div>
@@ -161,11 +162,12 @@ var adminTemplate = template.Must(template.New("admin").Parse(adminPageTmpl))
 
 type adminPageData struct {
 	UpdateEnabled bool
+	Version       string
 }
 
 func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_ = adminTemplate.Execute(w, adminPageData{UpdateEnabled: s.cfg.AgentUpdateURL != ""})
+	_ = adminTemplate.Execute(w, adminPageData{UpdateEnabled: s.cfg.AgentUpdateURL != "", Version: VersionInfo()})
 }
 
 // withBasicAuth protects the dashboard with its own HTTP Basic Auth credentials
