@@ -28,6 +28,7 @@ func (c *Client) run(ctx context.Context, args ...string) (string, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
+	cmd.WaitDelay = 5 * time.Second
 	err := cmd.Run()
 	if err != nil {
 		return stdout.String(), fmt.Errorf("docker %s: %w (stderr: %s)", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))

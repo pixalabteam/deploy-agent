@@ -118,3 +118,22 @@ func TestQueueIsPersistedAndRestored(t *testing.T) {
 		t.Errorf("queue file should be empty once jobs finish, got %s", b)
 	}
 }
+
+func TestHungJobIsAbandonedAfterItsDeadline(t *testing.T) {
+	previous := jobAbandonGrace
+	jobAbandonGrace = 20 * time.Millisecond
+	defer func() { jobAbandonGrace = previous }()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	block := make(chan struct{})
+	defer close(block)
+
+	err := runWithAbandon(ctx, func(context.Context) error {
+		<-block
+		return nil
+	})
+	if err == nil {
+		t.Fatal("expected the hung job to be reported as failed")
+	}
+}
