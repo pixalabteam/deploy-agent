@@ -84,8 +84,10 @@ func (s *Server) handleAdminOverview(w http.ResponseWriter, r *http.Request) {
 		projects = append(projects, view)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"deployment": s.deploymentFor(""),
-		"projects":   projects,
+		"deployment":     s.deploymentFor(""),
+		"projects":       projects,
+		"version":        VersionInfo(),
+		"update_enabled": s.cfg.AgentUpdateURL != "",
 	})
 }
 

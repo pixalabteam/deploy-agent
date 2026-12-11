@@ -46,6 +46,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /deploy/status", s.withAuth(s.handleDeployStatus))
 	mux.HandleFunc("POST /deploy", s.withAuth(s.handleDeploy))
 	mux.HandleFunc("GET /admin/", s.withBasicAuth(s.handleAdmin))
+	mux.HandleFunc("GET /admin/assets/", s.withBasicAuth(s.handleAdmin))
 	mux.HandleFunc("GET /admin/api/overview", s.withBasicAuth(s.handleAdminOverview))
 	mux.HandleFunc("GET /admin/api/resources", s.withBasicAuth(s.handleAdminResources))
 	mux.HandleFunc("POST /admin/api/redeploy", s.withAdminMutation(s.handleAdminRedeploy))

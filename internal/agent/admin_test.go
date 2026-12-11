@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -128,8 +129,8 @@ func itoa(n int) string { return strconv.Itoa(n) }
 func TestAdminPageUsesRelativeAPIPaths(t *testing.T) {
 	srv, _ := newTestServer(t, 40000)
 	body := adminRequest(srv, "GET", "/admin/", "", nil).Body.String()
-	if strings.Contains(body, `fetch("/admin`) {
-		t.Error("admin page must call the API with relative URLs so it works behind an nginx prefix")
+	if strings.Contains(body, `src="/`) || strings.Contains(body, `href="/`) {
+		t.Error("admin page must reference assets with relative URLs so it works behind an nginx prefix")
 	}
 }
 
@@ -144,5 +145,17 @@ func TestAdminMutationAcceptsProxiedSameOrigin(t *testing.T) {
 		if rec.Code != http.StatusConflict { // passed the guard, then "no image deployed yet"
 			t.Errorf("%s: got %d, want 409", name, rec.Code)
 		}
+	}
+}
+
+func TestAdminServesEmbeddedAssets(t *testing.T) {
+	srv, _ := newTestServer(t, 40000)
+	index := adminRequest(srv, "GET", "/admin/", "", nil).Body.String()
+	asset := regexp.MustCompile(`assets/[^"]+\.js`).FindString(index)
+	if asset == "" {
+		t.Fatal("index.html does not reference a JS bundle")
+	}
+	if rec := adminRequest(srv, "GET", "/admin/"+asset, "", nil); rec.Code != http.StatusOK {
+		t.Errorf("GET %s = %d, want 200", asset, rec.Code)
 	}
 }
