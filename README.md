@@ -288,3 +288,11 @@ only logged as `warning: cleanup: ...` and never fail the deploy):
 ## License
 
 MIT, see [LICENSE](./LICENSE).
+
+## Admin UI development
+
+The dashboard is a React + Tailwind + recharts app in `web/`. Its build output is committed in `internal/agent/adminui/dist` and embedded into the binary, so `go build` needs no Node. After changing `web/`, run:
+
+```
+cd web && npm ci && npm run build
+```

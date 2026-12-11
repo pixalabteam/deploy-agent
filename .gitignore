@@ -1,2 +1,4 @@
 dist/
 /deploy-agent
+web/node_modules/
+!internal/agent/adminui/dist/
