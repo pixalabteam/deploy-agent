@@ -16,7 +16,13 @@ const (
 
 	// maxQueuedJobs caps running + waiting jobs.
 	maxQueuedJobs = 20
+
+	jobTimeout = 10 * time.Minute
 )
+
+// jobAbandonGrace is how long a job may ignore its cancelled context before the
+// queue gives up on it, so one hung step can never block every later deploy.
+var jobAbandonGrace = 30 * time.Second
 
 // jobSpec is the persistable description of a job: enough to rebuild its closure
 // after the agent restarts.
@@ -131,11 +137,11 @@ func (s *Server) runJob(j job) (succeeded bool) {
 	desc.Status, desc.QueuePosition = "running", 0
 	s.setDeployment(desc)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), jobTimeout)
 	defer cancel()
 
 	log.Printf("starting job project=%s service=%s image=%s", desc.Project, desc.Service, desc.Image)
-	if err := j.fn(ctx); err != nil {
+	if err := runWithAbandon(ctx, j.fn); err != nil {
 		log.Printf("job project=%s service=%s image=%s failed: %v", desc.Project, desc.Service, desc.Image, err)
 		desc.Status, desc.Error = "error", err.Error()
 		s.setDeployment(desc)
@@ -145,6 +151,22 @@ func (s *Server) runJob(j job) (succeeded bool) {
 	desc.Status = "ok"
 	s.setDeployment(desc)
 	return true
+}
+
+func runWithAbandon(ctx context.Context, fn func(context.Context) error) error {
+	done := make(chan error, 1)
+	go func() { done <- fn(ctx) }()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+	}
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(jobAbandonGrace):
+		return fmt.Errorf("job abandoned: still running %s after its deadline", jobAbandonGrace)
+	}
 }
 
 // persistQueueLocked writes the running job plus the waiting ones to the queue

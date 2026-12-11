@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
+	"time"
 )
 
 type Client struct {
@@ -59,6 +61,11 @@ func RenderKeyed(name, key string, ports []int) string {
 
 func runShell(ctx context.Context, cmdline string) (string, error) {
 	cmd := exec.CommandContext(ctx, "sh", "-c", cmdline)
+	// Own process group so a timeout kills grandchildren (sudo, nginx) too; they would
+	// otherwise keep the output pipe open and block CombinedOutput forever.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	cmd.WaitDelay = 5 * time.Second
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
